@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to SpeedMeter Overlay</title>
+    
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Editorial Palette */
+            --border-color: #111111;
+            --text-main: #111111;
+            --text-muted: #555555;
+            --bg-white: rgba(255, 255, 255, 0.95);
+            
+            /* Background Gradients */
+            --grad-pink: #ffb3c6;
+            --grad-peach: #ffdca8;
+            --grad-magenta: #f6a1ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            /* Pastel Gradient & Noise Background */
+            background-color: #fdfdfd;
+            background-image: 
+                radial-gradient(circle at 15% 40%, var(--grad-pink) 0%, transparent 45%),
+                radial-gradient(circle at 85% 20%, var(--grad-peach) 0%, transparent 40%),
+                radial-gradient(circle at 75% 80%, var(--grad-magenta) 0%, transparent 45%),
+                url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 0; /* Padding to show background outside the central "page" */
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            font-weight: 400;
+            letter-spacing: -0.02em;
+        }
+
+        /* 
+         * MAIN PAGE CONTAINER (The "Poster") 
+         * Mimics the white rectangular card in the inspiration image
+         */
+        .page-wrapper {
+            background: var(--bg-white);
+            backdrop-filter: blur(10px);
+            width: 95%;
+            max-width: 1400px;
+            min-height: 90vh;
+            border-radius: 8px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.08);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 
+         * GRID LINES (Blueprint Aesthetic)
+         * Creating the intersecting horizontal and vertical lines
+         */
+        .line-v-left { position: absolute; left: 4rem; top: 0; bottom: 0; width: 1px; background: var(--border-color); z-index: 10; pointer-events: none; }
+        .line-v-right { position: absolute; right: 4rem; top: 0; bottom: 0; width: 1px; background: var(--border-color); z-index: 10; pointer-events: none; }
+        .line-h-top { position: absolute; top: 5rem; left: 0; right: 0; height: 1px; background: var(--border-color); z-index: 10; pointer-events: none; }
+        .line-h-bottom { position: absolute; bottom: 5rem; left: 0; right: 0; height: 1px; background: var(--border-color); z-index: 10; pointer-events: none; }
+
+        /* Header */
+        header {
+            height: 5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4rem;
+            position: relative;
+            z-index: 20;
+        }
+
+        .logo-section {
+            display: flex; align-items: center; gap: 0.5rem;
+            padding-left: 2rem;
+        }
+
+        .header-actions {
+            display: flex; gap: 1rem;
+            padding-right: 2rem;
+        }
+
+        .logo-text {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            letter-spacing: 0.1em;
+            font-weight: 600;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            cursor: pointer;
+            display: flex; align-items: center;
+        }
+        
+        .icon-btn:hover { color: var(--text-muted); }
+
+        /* Content Area */
+        main {
+            flex-grow: 1;
+            padding: 4rem 6rem;
+            position: relative;
+            z-index: 5;
+            overflow-y: auto;
+        }
+
+        /* Hero */
+        .hero {
+            margin-bottom: 5rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 7vw, 6.5rem);
+            line-height: 1;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        /* Decorative Arrow next to title */
+        .title-arrow {
+            font-size: clamp(3rem, 7vw, 6.5rem) !important;
+            font-weight: 300;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 600px;
+        }
+
+        /* Outlined Pill Shape Headers (Like "WHEN WILL IT BE?") */
+        .pill-heading {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 1rem 2.5rem;
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Main Info Section */
+        .info-section {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .info-description {
+            font-size: 1.35rem;
+            color: var(--text-muted);
+            max-width: 800px;
+            line-height: 1.6;
+        }
+
+        /* SVG Container Box */
+        .svg-container {
+            width: 100%;
+            border-radius: 999px; /* Pill shape for image container */
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            background: #303f2d;
+            padding: 1rem 3rem;
+            display: flex;
+            align-items: center;
+            margin: 2rem 0;
+        }
+
+        .svg-container svg, .svg-container img {
+            display: block; width: 100%; height: auto;
+        }
+
+        /* Badges */
+        .badges-wrapper {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 0.5rem 1.5rem;
+            font-size: 0.9rem;
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .badge-pill .material-symbols-outlined { font-size: 1.2rem; }
+
+        .info-box {
+            margin-top: 1rem;
+            font-size: 1rem;
+            color: var(--text-muted);
+            border-left: 2px solid var(--border-color);
+            padding-left: 1.5rem;
+            max-width: 800px;
+        }
+
+        /* Grid Cards */
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 4rem;
+            margin-bottom: 4rem;
+        }
+
+        .detail-block {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .detail-block p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        /* Content Footer */
+        .content-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 3rem;
+            font-size: 0.85rem;
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        /* BlinkEye Promo Card */
+        .promo-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            border-radius: 16px;
+            padding: 2rem 2.5rem;
+            margin-bottom: 3rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .promo-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 48px rgba(0, 0, 0, 0.4);
+        }
+
+        .promo-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            color: #fff;
+            margin-bottom: 0.5rem;
+            text-transform: none;
+            letter-spacing: 0.02em;
+        }
+
+        .promo-card p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.15rem;
+            line-height: 1.8;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.01em;
+        }
+
+        .promo-link {
+            display: inline-block;
+            color: #9cd594;
+            text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: color 0.2s ease;
+        }
+
+        .promo-link:hover {
+            color: #b8e5ac;
+        }
+
+        .footer-links {
+            display: flex; gap: 2rem;
+        }
+
+        .footer-links a {
+            color: var(--text-main);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: border-bottom 0.2s;
+        }
+
+        .footer-links a:hover {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Bottom Bar */
+        .bottom-bar {
+            height: 5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4rem;
+            position: relative;
+            z-index: 20;
+        }
+
+        .bottom-content {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 2rem;
+        }
+
+        .checkbox-wrapper {
+            display: flex; align-items: center; gap: 0.75rem;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        input[type="checkbox"] {
+            appearance: none;
+            width: 20px; height: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        input[type="checkbox"]:checked {
+            background: var(--border-color);
+        }
+
+        input[type="checkbox"]:checked::after {
+            content: ''; position: absolute; left: 6px; top: 2px;
+            width: 4px; height: 10px;
+            border: solid #fff; border-width: 0 2px 2px 0;
+            transform: rotate(45deg);
+        }
+
+        .btn-primary {
+            background: var(--text-main);
+            color: #fff;
+            border: 1px solid var(--text-main);
+            padding: 0.75rem 2.5rem;
+            border-radius: 999px; /* Pill shape */
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 1rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background: transparent;
+            color: var(--text-main);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .line-v-left, .line-v-right { display: none; } /* Remove vertical lines on smaller screens to save space */
+            main { padding: 3rem 2rem; }
+            header, .bottom-bar { padding: 0 2rem; }
+            .logo-section, .header-actions, .bottom-content { padding: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 3.5rem; flex-direction: column; align-items: flex-start; gap: 0; }
+            .title-arrow { display: none; } /* Hide arrow on mobile */
+            .svg-container { border-radius: 16px; padding: 1rem; } /* Switch from pill to rounded box on mobile */
+            .details-grid { grid-template-columns: 1fr; }
+            .content-footer { flex-direction: column; gap: 1rem; align-items: flex-start; }
+            .bottom-content { flex-direction: column; gap: 1rem; justify-content: center; }
+            .page-wrapper { min-height: 100vh; width: 100%; border-radius: 0; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page-wrapper">
+        
+        <!-- Intersecting Grid Lines -->
+        <div class="line-v-left"></div>
+        <div class="line-v-right"></div>
+        <div class="line-h-top"></div>
+        <div class="line-h-bottom"></div>
+
+        <header>
+            <div class="logo-section">
+                <img src="Logo/Speed (2).png" alt="SpeedMeter Logo" style="height: 2.5rem; width: auto;">
+                <div class="logo-text">SPEEDMETER OVERLAY</div>
+            </div>
+            <div class="header-actions">
+                <button class="icon-btn" id="help-btn" title="Help / Justification">
+                    <span class="material-symbols-outlined">help</span>
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <section class="hero">
+                <h1>
+                    SPEEDMETER OVERLAY
+                    <span class="material-symbols-outlined title-arrow">arrow_outward</span>
+                </h1>
+                <p>Monitor real browser traffic, file downloads, and heavy tabs with a floating overlay.</p>
+            </section>
+
+            <section class="info-section">
+                <div class="svg-container">
+                    <img src="SVG/debug0202.svg" alt="SpeedMeter Overlay started debugging this browser">
+                </div>
+
+                <div>
+                    <h2 class="pill-heading">WHY YOU SEE THIS <span class="material-symbols-outlined" style="margin-left: 0.5rem; font-size: 1.5rem;">arrow_upward</span></h2>
+                    <p class="info-description">Chrome requires us to show this message to accurately measure your upload and download speeds. We cannot hide this notification - it's Chrome's requirement, not ours. This allows SpeedMeter to give you precise, real-time speed measurements.</p>
+                </div>
+
+                <div class="badges-wrapper">
+                    <div class="badge-pill">
+                        <span class="material-symbols-outlined">verified_user</span>
+                        Verified Secure
+                    </div>
+                    <div class="badge-pill">
+                        <span class="material-symbols-outlined">speed</span>
+                        Precision Accuracy
+                    </div>
+                </div>
+
+                <p class="info-box">
+                    SpeedMeter uses this specialized interface to capture real-time bandwidth metrics that standard extensions can't see. The banner ensures you are always aware when these high-precision tools are active.
+                </p>
+            </section>
+
+            <section class="details-grid">
+                <div class="detail-block">
+                    <h2 class="pill-heading">SYSTEM INFO</h2>
+                    <p>The debugging API is exclusively used to attach a network listener that reads byte sizes of assets loading on your active tabs. This process is strictly read-only and does not compromise your browser's safety or stability.</p>
+                </div>
+                
+                <div class="detail-block">
+                    <h2 class="pill-heading">PRIVACY FIRST</h2>
+                    <div class="badge-pill" style="align-self: flex-start; margin-bottom: 0.5rem;">
+                        <span class="material-symbols-outlined">gpp_good</span>
+                        LOCAL PROCESSING
+                    </div>
+                    <p>We believe your browsing data is yours. SpeedMeter Overlay does not collect, transmit, or sell any of your data. All bandwidth calculations and tab monitoring happen strictly locally on your machine.</p>
+                </div>
+            </section>
+
+            <!-- BlinkEye Promo Card -->
+            <div class="promo-card">
+                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+                    <img src="Logo/blink eye logo.png" alt="BlinkEye Logo" style="height: 3rem; width: auto;">
+                    <h3 style="margin-bottom: 0;">Also try BlinkEye</h3>
+                </div>
+                <p>Prevent eye strain, improve posture, and stay productive with Blink Eye! <span style="color: #FE4952; font-weight: 600;">Follow the 20-20-20 rule</span> with smart break reminders, screen time tracking, and a built-in task manager—helping you work smarter and feel better every day.</p>
+                <a href="https://blinkeye.app" target="_blank" class="promo-link">Visit blinkeye.app →</a>
+            </div>
+
+            <div class="content-footer">
+                <div>&copy; 2024 SPEEDMETER TELEMETRY LAB</div>
+                <div class="footer-links">
+                    <a href="mailto:alnoman.dhoni@gmail.com">SUPPORT</a>
+                </div>
+            </div>
+        </main>
+
+        <footer class="bottom-bar">
+            <div class="bottom-content">
+                <label class="checkbox-wrapper">
+                    <input type="checkbox" id="dont-show-checkbox">
+                    Don't show this page again
+                </label>
+                <button class="btn-primary" id="got-it-btn">Got it</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gotItBtn = document.getElementById('got-it-btn');
+            const dontShowCheckbox = document.getElementById('dont-show-checkbox');
+            const settingsBtn = document.getElementById('settings-btn');
+            const helpBtn = document.getElementById('help-btn');
+
+            // Handle "Got It" button click
+            gotItBtn.addEventListener('click', () => {
+                const isChecked = dontShowCheckbox.checked;
+                
+                // Chrome Extension Environment Check
+                if (typeof chrome !== 'undefined' && chrome.storage) {
+                    chrome.storage.sync.set({ welcomePageDismissed: isChecked }, () => {
+                        window.close();
+                    });
+                } else {
+                    // Fallback for testing in a standard browser
+                    console.log('Saved welcomePageDismissed state:', isChecked);
+                    alert(`Preference "welcomePageDismissed" saved as: ${isChecked}. \n(Window would close in extension environment)`);
+                }
+            });
+
+            // Handle Settings button click
+            settingsBtn.addEventListener('click', () => {
+                if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.openOptionsPage) {
+                    chrome.runtime.openOptionsPage();
+                } else {
+                    window.open('options.html', '_blank');
+                }
+            });
+
+            // Handle Help button click
+            helpBtn.addEventListener('click', () => {
+                window.open('Justification .md', '_blank');
+            });
+        });
+    </script>
+</body>
+</html>
